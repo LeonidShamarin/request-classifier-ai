@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request Classifier: messy requests sorted by AI</title>
+<meta name="description" content="Live demo: AI sorts internal team requests by category and priority and says what to clarify.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4ed8'/%3E%3Cpath d='M6 9h20M6 16h13M6 23h7' fill='none' stroke='white' stroke-width='2.8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light dark; --bg:#f4f6f8; --card:#fff; --ink:#15191d; --muted:#5a6672; --line:#dbe1e7; --accent:#1d4ed8; --on:#fff; --soft:#eaf0f6; --bad:#b42318; --ok:#067647; --warn:#8a4b08; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1317; --card:#171c21; --ink:#e6eaee; --muted:#9aa6b2; --line:#2a323a; --accent:#7aa5ff; --on:#0b1116; --soft:#1d2630; --bad:#fb8b84; --ok:#4ade80; --warn:#f0b429; } }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow-wrap:anywhere; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
+  header { background:var(--card); border-bottom:1px solid var(--line); }
+  header .wrap { display:flex; gap:16px; align-items:center; padding-top:12px; padding-bottom:12px; flex-wrap:wrap; }
+  .brand { font-weight:700; font-size:17px; margin-right:auto; } a { color:var(--accent); }
+  h1 { font-size:clamp(23px,3.4vw,32px); line-height:1.2; margin:28px 0 10px; max-width:30ch; text-wrap:balance; }
+  h2 { font-size:17px; margin:0 0 8px; } .lead, .meta { color:var(--muted); max-width:74ch; margin:0 0 18px; } .meta { font-size:13.5px; margin:8px 0 0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin:0 0 18px; }
+  button, select { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:inherit; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); } button.primary { background:var(--accent); border-color:var(--accent); color:var(--on); font-weight:600; }
+  button:disabled { opacity:.55; cursor:default; } button[aria-pressed=true] { background:var(--soft); border-color:var(--accent); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px; }
+  .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)); gap:18px; align-items:start; }
+  label { display:block; font-size:13.5px; color:var(--muted); } input, textarea { display:block; width:100%; margin-top:3px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; } textarea { min-height:90px; resize:vertical; }
+  .err { color:var(--bad); } .tag { display:inline-block; padding:2px 9px; border-radius:99px; background:var(--soft); font-size:13px; font-weight:600; }
+  .scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; } th { font-size:13px; color:var(--muted); font-weight:600; } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  dl { display:grid; grid-template-columns:120px minmax(0,1fr); gap:6px 12px; margin:0; } dt { color:var(--muted); } dd { margin:0; }
+  .tg { background:var(--soft); border-radius:12px; padding:12px 14px; white-space:pre-line; } footer { color:var(--muted); font-size:14px; padding:6px 0 34px; }
+  .tag, td.p { white-space:nowrap; }
+  @media (max-width:700px) { .cards thead { display:none; } .cards tr { display:block; padding:12px 0; border-bottom:1px solid var(--line); } .cards td { display:block; border:0; padding:3px 0; } .cards td:nth-child(2), .cards td:nth-child(3) { display:inline-block; margin-right:10px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="brand">Request Classifier</span><a href="https://github.com/LeonidShamarin/request-classifier-ai" target="_blank" rel="noopener" data-t="code"></a><button id="lang" type="button"></button></div></header>
+<main class="wrap">
+<h1 data-t="title"></h1><p class="lead" data-t="lead"></p>
+<div class="panel"><h2 data-t="live"></h2><form id="f"><div class="row" id="ex"></div><label><span data-t="text"></span><textarea id="x" maxlength="1000" required></textarea></label><p></p><button class="primary" id="go" data-t="go"></button><p class="meta" data-t="note"></p><p class="err" id="err" role="alert"></p></form><dl id="res" hidden aria-live="polite" style="margin-top:14px"></dl></div>
+<div class="panel"><h2 data-t="rec"></h2><p class="meta" data-t="recn" style="margin:0 0 12px"></p><div class="row" id="cats"></div><div class="scroll"><table class="cards"><thead><tr><th data-t="req"></th><th data-t="category"></th><th data-t="priority"></th><th data-t="sum"></th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</main>
+<footer class="wrap"><span data-t="foot"></span></footer>
+<script>
+const T={en:{code:'Code on GitHub',title:'Messy team requests become a sorted task list',lead:'Messages from Slack, Telegram and email get a category, a priority, a summary and a list of actions. If a request is too vague, the system says what to ask.',live:'Classify your own request',text:'Request text',go:'Classify',wait:'Reading...',note:'Please do not enter personal data. The model is tuned for requests in Ukrainian and answers in Ukrainian.',rec:'18 requests from one inbox',recn:'Results of a real run on test requests, saved in advance. Every request keeps its original text.',all:'All',req:'Request',category:'Category',priority:'Priority',sum:'What it understood',dep:'Department',acts:'Actions',ask:'Needs clarification',rel:'Related to',high:'high',medium:'medium',low:'low',e_hour_limit:'The demo limit is 10 requests an hour. Please come back later.',e_day_limit:'The daily demo limit is used up. Please come back tomorrow.',e_bad_input:'Write at least a few words.',e_no_model:'The live model is switched off now. The saved results below still work.',e_failed:'The model did not answer. Please try again.',foot:'Limits: 10 live requests an hour per visitor, 100 a day for everyone.'},
+uk:{code:'Код на GitHub',title:'Хаотичні запити команди стають списком задач',lead:'Повідомлення зі Slack, Telegram і пошти отримують категорію, пріоритет, короткий зміст і список дій. Якщо запит надто розмитий, система підкаже, що уточнити.',live:'Розберіть свій запит',text:'Текст запиту',go:'Розібрати',wait:'Читаю...',note:'Не вводьте особистих даних.',rec:'18 запитів з однієї скриньки',recn:'Результати справжнього прогону на тестових запитах, збережені заздалегідь.',all:'Усі',req:'Запит',category:'Категорія',priority:'Пріоритет',sum:'Що зрозуміла система',dep:'Відділ',acts:'Дії',ask:'Треба уточнити',rel:'Повʼязаний із',high:'високий',medium:'середній',low:'низький',e_hour_limit:'У демо можна розібрати 10 запитів на годину. Спробуйте пізніше.',e_day_limit:'Денний ліміт демо вичерпано. Спробуйте завтра.',e_bad_input:'Напишіть хоча б кілька слів.',e_no_model:'Жива модель зараз вимкнена. Збережені результати нижче працюють.',e_failed:'Модель не відповіла. Спробуйте ще раз.',foot:'Ліміти: 10 живих запитів на годину для відвідувача, 100 на добу для всіх.'}};
+const $=id=>document.getElementById(id);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+let lang=/[?&]lang=(uk|en)/.exec(location.search)?.[1]||(navigator.language?.startsWith('uk')?'uk':'en');
+const t=k=>T[lang][k]??k;
+function paint(){document.documentElement.lang=lang;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('lang').textContent=lang==='uk'?'English':'Українською';if(window.repaint)repaint()}
+$('lang').onclick=()=>{lang=lang==='uk'?'en':'uk';paint()};
+async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:r.status===422?'bad_input':'failed');return d}
+const say=(e,x)=>{const k='e_'+e.message;x.textContent=T[lang][k]||t('e_failed')};
+const EX=['Щопонеділка вручну збираю звіт по рекламі в таблицю, можна це автоматизувати?','бот не працює, терміново!!!','Можна звʼязати сайт з CRM? Заявки зараз губляться в пошті'];
+let data=[],cat='',last;EX.forEach(x=>{const b=el('button',x.length>34?x.slice(0,34)+'...':x);b.type='button';b.onclick=()=>{$('x').value=x};$('ex').append(b)});
+const facts=r=>[['dep',r.target_department],['acts',(r.requested_actions||[]).join('; ')],['ask',r.needs_clarification&&r.clarification_reason],['rel',r.related_request_id&&r.related_request_id+(r.related_reason?': '+r.related_reason:'')]].filter(x=>x[1]);
+window.repaint=()=>{const c=$('cats');c.replaceChildren();['',...new Set(data.map(r=>r.category))].forEach(k=>{const b=el('button',k||t('all'));b.type='button';b.setAttribute('aria-pressed',k===cat);b.onclick=()=>{cat=k;repaint()};c.append(b)});
+const tb=$('rows');tb.replaceChildren();data.filter(r=>!cat||r.category===cat).forEach(r=>{const tr=el('tr'),a=el('td'),s=el('td',r.short_summary);a.append(el('div',r.raw_text),el('div',r.id+', '+r.channel,'meta'));facts(r).forEach(([k,v])=>s.append(el('div',t(k)+': '+v,'meta')));const cc=el('td');cc.append(el('span',r.category,'tag'));tr.append(a,cc,el('td',t(r.priority),'p'),s);tb.append(tr)});
+if(last){const d=$('res');d.hidden=false;d.replaceChildren();[['category',last.category],['priority',t(last.priority)],['sum',last.short_summary],...facts(last)].forEach(([k,v])=>d.append(el('dt',t(k)),el('dd',v)))}};
+$('f').onsubmit=async e=>{e.preventDefault();$('err').textContent='';$('go').disabled=true;$('go').textContent=t('wait');try{last=await api('/api/classify',{text:$('x').value});repaint()}catch(x){say(x,$('err'))}$('go').disabled=false;$('go').textContent=t('go')};
+api('/api/recorded').then(d=>{data=d;repaint()});
+paint();
+</script>
+</body>
+</html>
