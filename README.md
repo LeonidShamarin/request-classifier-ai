@@ -13,7 +13,7 @@ aggregates by category, priority and department.
 
 The artefacts of a real run are in the repository, in [`output/`](output/): all 18 requests
 classified, no processing errors, in 3 minutes 36 seconds. Model: `gemini-3.5-flash-lite`
-through the `google-genai` SDK. The code is covered by 35 unit tests that need no network.
+through the `google-genai` SDK. The code is covered by 44 tests that need no network.
 
 Of the optional items in the brief, async batch processing, a Docker image and writing to a
 Google Sheet are done. The Telegram digest is not: postponed on purpose, left in the plans.
