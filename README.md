@@ -2,6 +2,8 @@
 
 # AI Request Classifier
 
+**Live demo:** https://request-classifier-ai.vercel.app (18 recorded results and a live request with limits)
+
 Classifies an incoming stream of requests from internal teams (Slack, Telegram, email; free
 form, in Ukrainian) into structured fields with an LLM.
 
