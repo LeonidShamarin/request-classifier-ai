@@ -237,6 +237,8 @@ src/llm_client.py    Gemini: промпт, structured output, retry, backoff, к
 src/pipeline.py      Читання CSV, async-обробка, fallback, прохід звʼязування
 src/report.py        Агрегація у Markdown-звіт
 src/sheets.py        Опційний експорт у Google Sheet
+app.py, src/demo.py  Публічне демо на Vercel: записані результати + живі запити з лімітом
+web/demo.html        Сторінка демо
 tests/               Юніт-тести з fake-клієнтом, без мережі
 data/                Вхідний CSV із завдання
 output/              Артефакти реального прогону

@@ -231,6 +231,8 @@ src/llm_client.py    Gemini: prompt, structured output, retry, backoff, quotas
 src/pipeline.py      Reading the CSV, async processing, fallback, linking pass
 src/report.py        Aggregation into a Markdown report
 src/sheets.py        Optional export to a Google Sheet
+app.py, src/demo.py  Public demo on Vercel: recorded results + limited live requests
+web/demo.html        The demo page
 tests/               Unit tests with a fake client, no network
 data/                Input CSV from the brief
 output/              Artefacts of a real run
